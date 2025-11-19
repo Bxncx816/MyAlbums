@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MyAlbums - Album</title>
+  <style>
+            #volumeTooltip {
+              font-family: inherit;
+              user-select: none;
+            }
+        .volume-control input[type="range"] {
+          accent-color: #ff4444;
+          height: 4px;
+          margin: 0;
+          background: transparent;
+          cursor: pointer;
+        }
+        .volume-control span {
+          font-size: 18px;
+          color: #bbb;
+          margin-right: 2px;
+          user-select: none;
+        }
+    /* Reset and base (kept your look) */
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #121212;
+      color: #fff;
+      padding-bottom: 96px; /* room for bottom player */
+    }
+    .container {
+      max-width: 900px;
+      margin: 30px auto 50px;
+      padding: 0 20px;
+    }
+
+    /* Top section */
+    .album-top {
+      display: flex;
+      gap: 30px;
+      align-items: flex-end;
+      margin-bottom: 30px;
+      padding: 40px 20px 40px 20px;
+      background: linear-gradient(120deg, #a94442 0%, #121212 90%);
+      border-radius: 16px;
+      box-shadow: 0 4px 32px rgba(255, 68, 68, 0.12);
+    }
+    .album-cover {
+      width: 200px;
+      height: 200px;
+      border-radius: 12px;
+      box-shadow: 0 0 40px rgba(255, 0, 0, 0.18);
+      object-fit: cover;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 3px solid #b22222;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .album-cover:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 60px rgba(255, 50, 50, 0.25);
+    }
+    .album-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .album-type {
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #ff4444;
+      font-weight: 700;
+      user-select: none;
+    }
+    .album-name {
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1.1;
+      cursor: pointer;
+      user-select: none;
+      color: #fff;
+      text-shadow: 0 2px 12px #80000044;
+    }
+    .album-meta {
+      font-size: 15px;
+      color: #e0e0e0;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: nowrap;
+      font-weight: 500;
+    }
+
+    /* Controls */
+    .controls {
+      margin-top: 18px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: linear-gradient(90deg, #800000 60%, #b22222 100%);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #fff;
+      font-size: 15px;
+      box-shadow: 0 2px 8px #80000022;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    button:hover { background: linear-gradient(90deg, #b22222 60%, #ff4444 100%); box-shadow: 0 4px 16px #b2222222; }
+    button.delete { background: linear-gradient(90deg, #cc3333 60%, #ff5555 100%); color: #fff; }
+    button.delete:hover { background: linear-gradient(90deg, #ff5555 60%, #cc3333 100%); }
+
+    /* Table */
+    table.songs {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      color: #eee;
+      user-select: none;
+      margin-top: 18px;
+      background: #181818;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 16px #80000022;
+    }
+    table.songs th, table.songs td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: none;
+      vertical-align: middle;
+    }
+    table.songs th {
+      font-weight: 800;
+      color: #ff4444;
+      font-size: 15px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      background: #1b0000;
+    }
+    table.songs tbody tr:hover { background-color: #330000; }
+    table.songs tbody tr td:first-child { font-weight: 700; width: 40px; color: #ff7777; }
+    table.songs tbody tr td.title {
+      max-width: 400px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    table.songs tbody tr td.artist {
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #ffbbbb;
+      font-weight: 600;
+    }
+    table.songs tbody tr td.controls {
+      width: 120px;
+      text-align: right;
+      vertical-align: middle;
+      border-bottom: none;
+      position: relative;
+    }
+    table.songs tbody tr {
+      position: relative;
+    }
+    table.songs tbody tr::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: #333;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Modals (kept) */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .modal {
+      background-color: #1b0000;
+      padding: 24px;
+      border-radius: 8px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 0 30px #cc3333;
+      color: #fff;
+    }
+    .modal h2 { margin-top: 0; margin-bottom: 16px; font-weight:800; color:#ff4444; text-align:center; }
+    .modal label { font-weight:600; margin-bottom:6px; display:block; color:#ff6666; }
+    .modal input[type="text"], .modal input[type="file"] {
+      width:100%; padding:8px; border-radius:6px; border:none; background:#330000; color:#fff; font-size:16px; margin-bottom:18px; outline:none;
+    }
+    .modal-buttons { display:flex; justify-content:flex-end; gap:14px; }
+    .modal-buttons button { flex:none; background:#800000; padding:8px 14px; font-weight:700; border-radius:6px; border:none; cursor:pointer; color:white; }
+    .modal-buttons button.cancel { background:#551111; }
+    #coverDropArea { border:2px dashed #ff4444; padding:20px; text-align:center; border-radius:8px; margin-bottom:15px; cursor:pointer; color:#ffbbbb; }
+    #coverDropArea.dragover { border-color:#ff0000; background:rgba(255,0,0,0.03); color:#fff; }
+    .modal .error { color:#ffb3b3; font-size:13px; margin-bottom:10px; display:none; }
+
+    /* Bottom player (Spotify-like) */
+    .player-bar {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: 0;
+      height: 76px;
+      background: linear-gradient(180deg,#181818 80%,#0f0f0f 100%);
+      border-top: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 0 32px;
+      box-sizing: border-box;
+      z-index: 10000;
+      box-shadow: 0 -2px 24px #80000022;
+    }
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+      width: 260px;
+      flex: 0 0 260px;
+    }
+    .player-cover {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      background: #220000;
+      object-fit: cover;
+      box-shadow: 0 2px 12px #80000044;
+    }
+    .player-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .player-title {
+      font-size: 15px;
+      color: #fff;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+      margin-bottom: 2px;
+    }
+    .player-artist {
+      font-size: 12px;
+      color: #ffbbbb;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: 0 0 180px;
+      justify-content: center;
+      margin: 0 32px;
+    }
+    .player-controls button {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 26px;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+    .player-controls button:hover {
+      background: #2a2a2a;
+    }
+    .player-progress {
+      width: 340px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 180px;
+    }
+    .progress-bar {
+      height: 7px;
+      background: #2a2a2a;
+      border-radius: 4px;
+      width: 100%;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 1px 6px #80000022;
+    }
+    .progress-bar .progress {
+      height: 100%;
+      background: linear-gradient(90deg,#ff4444 60%,#b22222 100%);
+      width: 0%;
+      border-radius: 4px;
+      box-shadow: 0 0 8px #ff4444aa;
+    }
+    .time {
+      font-size: 13px;
+      color: #bbb;
+      min-width: 48px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 900px) {
+      .player-bar { padding: 0 8px; }
+      .player-info { width: 160px; flex: 0 0 160px; }
+      .player-controls { margin: 0 8px; }
+      .player-progress { width: 120px; min-width: 80px; gap: 4px; }
+    }
+    @media (max-width: 800px) {
+      .player-progress { display: none; }
+      .player-info { width: 120px; flex: 0 0 120px; }
+      body { padding-bottom: 90px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="album-top">
+      <img id="coverImg" class="album-cover" alt="Album Cover" title="Click to change cover" />
+      <div class="album-info">
+        <div class="album-type">ALBUM</div>
+        <div id="albumNameDisplay" class="album-name" title="Click to edit album name"></div>
+        <div id="albumMeta" class="album-meta">0 songs • 0 min</div>
+
+        <div class="controls">
+          <button id="addSongBtn">Add Song</button>
+          <button id="saveBtn">Save Changes</button>
+          <button id="deleteBtn" class="delete">Delete Album</button>
+        </div>
+      </div>
+    </div>
+
+    <table class="songs">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Title</th>
+          <th>Artist</th>
+          <th>Preview</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="songList"></tbody>
+    </table>
+
+  </div>
+
+  <!-- Modal for editing Album Name -->
+  <div id="modalName" class="modal-bg">
+    <div class="modal">
+      <h2>Edit Album Name</h2>
+      <label for="albumNameInput">Album Name</label>
+      <input id="albumNameInput" type="text" maxlength="100" />
+      <div class="modal-buttons">
+        <button id="saveNameBtn">Save</button>
+        <button id="cancelNameBtn" class="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for editing Album Cover (with drag & drop) -->
+  <div id="modalCover" class="modal-bg">
+    <div class="modal">
+      <h2>Change Album Cover</h2>
+
+      <label>Upload Image</label>
+
+      <div id="coverDropArea">
+        Drag & drop image here or click to upload
+      </div>
+
+      <input id="coverFileInput" type="file" accept="image/*" style="display:none;" />
+
+      <label for="coverUrlInput">Or enter image URL</label>
+      <input id="coverUrlInput" type="text" placeholder="https://example.com/cover.jpg" />
+
+      <div class="error" id="coverError">Please upload an image file or enter a valid image URL.</div>
+
+      <div class="modal-buttons">
+        <button id="saveCoverBtn">Save</button>
+        <button id="cancelCoverBtn" class="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Song Modal (modal contains the file picker) -->
+  <div id="modalAddSong" class="modal-bg">
+    <div class="modal">
+      <h2>Add Song</h2>
+
+      <label for="songNameInput">Song Title</label>
+      <input id="songNameInput" type="text" maxlength="200" />
+
+      <label for="songArtistInput">Artist</label>
+      <input id="songArtistInput" type="text" maxlength="100" />
+
+      <label for="songFileInput">Choose audio file</label>
+      <input id="songFileInput" type="file" accept="audio/*" />
+
+      <div class="error" id="songAddError" style="display:none;">Please select an audio file.</div>
+
+      <div class="modal-buttons">
+        <button id="addSongConfirm" disabled>Add</button>
+        <button id="addSongCancel" class="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Album Modal -->
+  <div id="modalDeleteAlbum" class="modal-bg">
+    <div class="modal">
+      <h2>Delete Album?</h2>
+      <p style="color:#ff9999; text-align:center; margin-bottom:18px;">
+        This action cannot be undone.
+      </p>
+      <div class="modal-buttons">
+        <button id="deleteAlbumConfirm" class="delete">Delete</button>
+        <button id="deleteAlbumCancel" class="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Modal -->
+  <div id="modalSaved" class="modal-bg">
+    <div class="modal">
+      <h2>Saved!</h2>
+      <p style="text-align:center; color:#ffbbbb; margin-bottom:18px;">Your changes have been saved.</p>
+      <div class="modal-buttons" style="justify-content:center;">
+        <button id="savedOkBtn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom player -->
+  <div class="player-bar" id="playerBar" aria-hidden="true" style="display:none;">
+    <div class="player-info">
+      <img id="playerCover" class="player-cover" src="" alt="cover">
+      <div class="player-meta">
+        <div id="playerSongTitle" class="player-title">Not playing</div>
+        <div id="playerSongArtist" class="player-artist"> </div>
+      </div>
+    </div>
+
+    <div class="player-controls">
+      <button id="prevBtn" title="Previous">⟮</button>
+      <button id="playPauseBtn" title="Play">▶</button>
+      <button id="nextBtn" title="Next">⟯</button>
+    </div>
+
+    <div class="player-progress">
+      <div class="time" id="playerTime">0:00</div>
+      <div class="progress-bar" id="progressBar">
+        <div class="progress" id="progressFill"></div>
+      </div>
+      <div class="time" id="playerDuration">0:00</div>
+      <div class="volume-control" style="display:flex;align-items:center;gap:6px;margin-left:18px;">
+        <span id="volumeIcon" style="font-size:18px;color:#bbb;user-select:none;">🔊</span>
+        <div style="position:relative;display:inline-block;width:80px;">
+          <input type="range" id="volumeSlider" min="0" max="100" value="100" style="width:80px;">
+          <div id="volumeTooltip" style="position:absolute;left:0;top:-32px;width:40px;height:22px;background:#181818;border-radius:6px;padding:2px 0;text-align:center;font-size:13px;color:#ff4444;font-weight:700;box-shadow:0 2px 8px #80000022;pointer-events:none;opacity:0;transition:opacity 0.15s;z-index:10;">100%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============================
+   LocalStorage helpers & IndexedDB for audio blobs
+   ============================ */
+const LS_KEY = 'myalbums_albums_v2';
+const params = new URLSearchParams(location.search);
+const albumId = params.get('id');
+const effectiveAlbumId = albumId || 'temp';
+
+function getAlbums() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; }
+}
+function saveAlbums(albums) { localStorage.setItem(LS_KEY, JSON.stringify(albums)); }
+function getAlbum() { return getAlbums().find(a => a.id === effectiveAlbumId); }
+function setAlbum(updated) {
+  const albums = getAlbums();
+  const idx = albums.findIndex(a => a.id === effectiveAlbumId);
+  if (idx !== -1) { albums[idx] = updated; saveAlbums(albums); }
+}
+
+/* ---------------------------
+   IndexedDB small wrapper for storing audio Blobs
+   --------------------------- */
+const IDB_NAME = 'myalbums-media-v1';
+const IDB_STORE = 'audio';
+
+function openIDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+async function saveAudioBlob(id, blob) {
+  const db = await openIDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    const entry = { id, blob };
+    const r = store.put(entry);
+    r.onsuccess = () => res(true);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function getAudioBlob(id) {
+  const db = await openIDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const store = tx.objectStore(IDB_STORE);
+    const r = store.get(id);
+    r.onsuccess = () => res(r.result ? r.result.blob : null);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+async function deleteAudioBlob(id) {
+  const db = await openIDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    const r = store.delete(id);
+    r.onsuccess = () => res(true);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+/* ============================
+   Helpers to ensure album shape
+   ============================ */
+function ensureAlbumObject() {
+  if (!album || typeof album !== 'object') {
+    album = { id: effectiveAlbumId, name: 'New Album', cover: '', songs: [] };
+    const all = getAlbums();
+    all.push(album);
+    saveAlbums(all);
+  }
+  if (!Array.isArray(album.songs)) album.songs = [];
+}
+
+/* ============================
+   Initial album
+   ============================ */
+let album = getAlbum();
+ensureAlbumObject();
+
+/* ============================
+   UI refs
+   ============================ */
+const coverImg = document.getElementById('coverImg');
+const albumNameDisplay = document.getElementById('albumNameDisplay');
+const albumMeta = document.getElementById('albumMeta');
+const songList = document.getElementById('songList');
+
+const addSongBtn = document.getElementById('addSongBtn');
+const saveBtn = document.getElementById('saveBtn');
+const deleteBtn = document.getElementById('deleteBtn');
+
+const modalName = document.getElementById('modalName');
+const albumNameInput = document.getElementById('albumNameInput');
+const saveNameBtn = document.getElementById('saveNameBtn');
+const cancelNameBtn = document.getElementById('cancelNameBtn');
+
+const modalCover = document.getElementById('modalCover');
+const coverFileInput = document.getElementById('coverFileInput');
+const coverDropArea = document.getElementById('coverDropArea');
+const coverUrlInput = document.getElementById('coverUrlInput');
+const saveCoverBtn = document.getElementById('saveCoverBtn');
+const cancelCoverBtn = document.getElementById('cancelCoverBtn');
+const coverError = document.getElementById('coverError');
+
+const modalAddSong = document.getElementById('modalAddSong');
+const songNameInput = document.getElementById('songNameInput');
+const songArtistInput = document.getElementById('songArtistInput');
+const songFileInput = document.getElementById('songFileInput');
+const addSongConfirm = document.getElementById('addSongConfirm');
+const addSongCancel = document.getElementById('addSongCancel');
+const songAddError = document.getElementById('songAddError');
+
+const modalDeleteAlbum = document.getElementById('modalDeleteAlbum');
+const deleteAlbumConfirm = document.getElementById('deleteAlbumConfirm');
+const deleteAlbumCancel = document.getElementById('deleteAlbumCancel');
+
+const modalSaved = document.getElementById('modalSaved');
+const savedOkBtn = document.getElementById('savedOkBtn');
+
+/* Player refs */
+const playerBar = document.getElementById('playerBar');
+const playerCover = document.getElementById('playerCover');
+const playerSongTitle = document.getElementById('playerSongTitle');
+const playerTime = document.getElementById('playerTime');
+const playerDuration = document.getElementById('playerDuration');
+const progressBar = document.getElementById('progressBar');
+const progressFill = document.getElementById('progressFill');
+const playPauseBtn = document.getElementById('playPauseBtn');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+// Update skip/back/forward button symbols
+prevBtn.textContent = '←';
+nextBtn.textContent = '→';
+
+const defaultCover = 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect fill="#800000" width="100%" height="100%"/><text x="50%" y="50%" fill="#fff" font-size="18" text-anchor="middle" dominant-baseline="middle">MyAlbums</text></svg>`);
+
+/* ============================
+   Player state
+   ============================ */
+let currentIndex = -1;
+const player = new Audio();
+player.preload = 'metadata';
+let currentObjectUrl = null; // to revoke when switching songs
+
+player.addEventListener('ended', () => {
+  // Only stop playback when song/queue ends
+  if (!Array.isArray(album.songs) || album.songs.length === 0) {
+    stopPlayer();
+    return;
+  }
+  let next = currentIndex + 1;
+  if (next >= album.songs.length) {
+    stopPlayer(); // End of queue, stop playback
+    return;
+  }
+  playSongAtIndex(next);
+});
+player.addEventListener('timeupdate', () => {
+  const now = player.currentTime || 0;
+  const dur = player.duration || 0;
+  updateProgress(now, dur);
+});
+player.addEventListener('loadedmetadata', () => {
+  playerDuration.textContent = formatTime(Math.floor(player.duration || 0));
+  updatePlayButton();
+});
+
+progressBar.addEventListener('click', e => {
+  const rect = progressBar.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  if (!isNaN(player.duration) && isFinite(player.duration)) {
+    player.currentTime = pct * player.duration;
+  }
+});
+playPauseBtn.addEventListener('click', () => {
+  if (player.paused) player.play().catch(()=>{});
+  else player.pause();
+  updatePlayButton();
+});
+prevBtn.addEventListener('click', () => playPrev());
+nextBtn.addEventListener('click', () => playNext());
+
+function updatePlayButton() {
+  playPauseBtn.textContent = player.paused ? '▶' : '⏸';
+}
+function updateProgress(now, dur) {
+  playerTime.textContent = formatTime(Math.floor(now || 0));
+  playerDuration.textContent = isFinite(dur) ? formatTime(Math.floor(dur || 0)) : '0:00';
+  const pct = (dur > 0) ? Math.max(0, Math.min(1, now / dur)) : 0;
+  progressFill.style.width = (pct * 100) + '%';
+}
+
+/* ============================
+   UI rendering & helpers
+   ============================ */
+function updateUI() {
+  ensureAlbumObject();
+  coverImg.src = album.cover || defaultCover;
+  albumNameDisplay.textContent = album.name || 'Untitled Album';
+
+  // meta (guarded)
+  const totalSongs = Array.isArray(album.songs) ? album.songs.length : 0;
+  let totalDuration = 0;
+  if (Array.isArray(album.songs)) {
+    album.songs.forEach(s => { if (s && s.duration) totalDuration += s.duration; });
+  }
+  const min = Math.floor(totalDuration / 60);
+  const sec = totalDuration % 60;
+  albumMeta.textContent = `${totalSongs} song${totalSongs !== 1 ? 's' : ''} • ${min} min ${sec.toString().padStart(2,'0')} sec`;
+
+  renderSongs();
+
+  if (!Array.isArray(album.songs) || currentIndex >= album.songs.length) stopPlayer();
+}
+
+function renderSongs() {
+  songList.innerHTML = '';
+  const list = Array.isArray(album.songs) ? album.songs : [];
+  list.forEach((song, idx) => {
+    const tr = document.createElement('tr');
+
+    const tdNum = document.createElement('td');
+    tdNum.textContent = idx + 1;
+    tr.appendChild(tdNum);
+
+    const tdTitle = document.createElement('td');
+    tdTitle.className = 'title';
+    tdTitle.textContent = song && song.name ? song.name : 'Untitled Song';
+    tdTitle.style.cursor = 'pointer';
+    tdTitle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setTimeout(() => playSongAtIndex(idx), 0);
+    });
+    tr.appendChild(tdTitle);
+
+    const tdArtist = document.createElement('td');
+    tdArtist.className = 'artist';
+    tdArtist.textContent = song && song.artist ? song.artist : '';
+    tr.appendChild(tdArtist);
+
+    const tdPreview = document.createElement('td');
+    tdPreview.textContent = formatTime(Math.floor((song && song.duration) || 0));
+    tr.appendChild(tdPreview);
+
+    const tdControls = document.createElement('td');
+    tdControls.className = 'controls';
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.className = 'delete';
+    delBtn.addEventListener('click', async () => {
+      // Defensive guards
+      ensureAlbumObject();
+      if (!Array.isArray(album.songs)) album.songs = [];
+
+      const wasCurrent = (idx === currentIndex);
+      const removed = album.songs.splice(idx, 1)[0];
+      setAlbum(album);
+      // delete blob from IDB
+      if (removed && removed.id) {
+        try { await deleteAudioBlob(removed.id); } catch(e){ /* ignore */ }
+      }
+      if (wasCurrent) {
+        if (album.songs.length === 0) stopPlayer();
+        else {
+          const nextIdx = Math.min(idx, album.songs.length - 1);
+          setTimeout(()=> playSongAtIndex(nextIdx), 10);
+        }
+      } else if (idx < currentIndex) {
+        currentIndex -= 1;
+      }
+      updateUI();
+    });
+    tdControls.appendChild(delBtn);
+    tr.appendChild(tdControls);
+
+    songList.appendChild(tr);
+  });
+}
+
+function formatTime(sec) {
+  if (!isFinite(sec) || sec <= 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+/* ============================
+   Add song logic (modal + IDB)
+   ============================ */
+
+let pendingDataBlob = null;
+let pendingDuration = 0;
+let pendingFileName = null;
+let metadataLoader = null; // to allow cleanup
+
+addSongBtn.addEventListener('click', () => {
+  // reset modal fields
+  songNameInput.value = '';
+  songArtistInput.value = '';
+  try { songFileInput.value = ''; } catch(e) {}
+  songAddError.style.display = 'none';
+  addSongConfirm.disabled = true;
+  pendingDataBlob = null;
+  pendingDuration = 0;
+  pendingFileName = null;
+  // ensure no leftover loader
+  if (metadataLoader) {
+    try { metadataLoader.removeEventListener && metadataLoader.removeEventListener('loadedmetadata', null); } catch(e){}
+    metadataLoader = null;
+  }
+  modalAddSong.style.display = 'flex';
+  songNameInput.focus();
+});
+
+/* When user picks a file in modal */
+songFileInput.addEventListener('change', () => {
+  const file = songFileInput.files && songFileInput.files[0];
+  songAddError.style.display = 'none';
+  if (!file) {
+    pendingDataBlob = null;
+    pendingDuration = 0;
+    addSongConfirm.disabled = true;
+    return;
+  }
+
+  const baseName = file.name.replace(/\.[^/.]+$/, '');
+  if (!songNameInput.value.trim()) songNameInput.value = baseName;
+  pendingFileName = baseName;
+
+  // Keep blob reference and determine duration via object URL
+  pendingDataBlob = file;
+  pendingDuration = 0;
+  addSongConfirm.disabled = true;
+
+  // Clean previous loader if any
+  if (metadataLoader && metadataLoader.tagName === 'AUDIO') {
+    try { metadataLoader.pause(); metadataLoader.src = ''; } catch(e){}
+    metadataLoader = null;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const tmp = new Audio();
+  metadataLoader = tmp;
+  tmp.preload = 'metadata';
+  tmp.src = objectUrl;
+
+  let settled = false;
+  const cleanUp = () => {
+    try { tmp.removeEventListener('loadedmetadata', onMeta); } catch(e){}
+    try { tmp.removeEventListener('error', onErr); } catch(e){}
+    try { URL.revokeObjectURL(objectUrl); } catch(e){}
+    if (metadataLoader === tmp) metadataLoader = null;
+  };
+
+  const onMeta = () => {
+    if (settled) return;
+    settled = true;
+    try { pendingDuration = Math.floor(tmp.duration || 0); } catch(e) { pendingDuration = 0; }
+    addSongConfirm.disabled = false;
+    cleanUp();
+  };
+  const onErr = () => {
+    if (settled) return;
+    settled = true;
+    pendingDuration = 0;
+    addSongConfirm.disabled = false; // allow user to add anyway (duration 0)
+    songAddError.textContent = 'Could not read audio metadata; file saved but duration may be 0.';
+    songAddError.style.display = 'block';
+    cleanUp();
+  };
+
+  tmp.addEventListener('loadedmetadata', onMeta);
+  tmp.addEventListener('error', onErr);
+
+  // fallback if metadata never fires within 4 seconds
+  setTimeout(() => {
+    if (!settled) {
+      settled = true;
+      pendingDuration = pendingDuration || 0;
+      addSongConfirm.disabled = false;
+      songAddError.style.display = 'none';
+      try { tmp.pause(); tmp.src = ''; } catch(e){}
+      try { URL.revokeObjectURL(objectUrl); } catch(e){}
+      if (metadataLoader === tmp) metadataLoader = null;
+    }
+  }, 4000);
+});
+
+addSongConfirm.addEventListener('click', async () => {
+  songAddError.style.display = 'none';
+  if (!pendingDataBlob) { songAddError.textContent = 'Please select an audio file.'; songAddError.style.display = 'block'; return; }
+  const name = songNameInput.value.trim();
+  if (!name) { songAddError.textContent = 'Please enter a title.'; songAddError.style.display = 'block'; return; }
+  const artist = songArtistInput.value.trim();
+
+  // unique id for this song and save blob to IDB
+  const id = Date.now().toString() + '-' + Math.floor(Math.random()*100000).toString();
+  try {
+    await saveAudioBlob(id, pendingDataBlob);
+  } catch (e) {
+    songAddError.textContent = 'Failed to save audio (IndexedDB error).';
+    songAddError.style.display = 'block';
+    console.error(e);
+    return;
+  }
+
+  // ensure album shape and store only metadata in localStorage
+  ensureAlbumObject();
+  const obj = { id, name, artist, duration: pendingDuration || 0 };
+  album.songs.push(obj);
+  setAlbum(album);
+  updateUI();
+
+  // Removed auto-play after adding a song
+
+  // cleanup - reset file input so same file can be selected again later
+  pendingDataBlob = null;
+  pendingDuration = 0;
+  pendingFileName = null;
+  addSongConfirm.disabled = true;
+  try { songFileInput.value = ''; } catch(e){}
+  modalAddSong.style.display = 'none';
+});
+
+addSongCancel.addEventListener('click', () => {
+  pendingDataBlob = null;
+  pendingDuration = 0;
+  pendingFileName = null;
+  addSongConfirm.disabled = true;
+  try { songFileInput.value = ''; } catch(e){}
+  modalAddSong.style.display = 'none';
+});
+
+// Close add song modal on outside click (only one listener, kept here)
+modalAddSong.addEventListener('click', (e) => { if (e.target === modalAddSong) modalAddSong.style.display = 'none'; });
+
+/* ============================
+   Play logic (load blob from IDB into player)
+   ============================ */
+
+async function playSongAtIndex(idx) {
+  ensureAlbumObject();
+  if (!Array.isArray(album.songs) || idx < 0 || idx >= album.songs.length) return;
+  const song = album.songs[idx];
+  currentIndex = idx;
+
+  // get blob from IDB
+  try {
+    const blob = await getAudioBlob(song.id);
+    if (!blob) {
+      // missing blob -> cannot play
+      player.pause();
+      player.src = '';
+      alert('Audio file not found (maybe cleared).');
+      updatePlayerInfo(song);
+      highlightRow();
+      return;
+    }
+    // revoke prior object URL
+    if (currentObjectUrl) {
+      try { URL.revokeObjectURL(currentObjectUrl); } catch(e){}
+      currentObjectUrl = null;
+    }
+    currentObjectUrl = URL.createObjectURL(blob);
+    player.src = currentObjectUrl;
+    player.load();
+    player.play().catch(()=>{});
+    updatePlayerInfo(song);
+    updatePlayButton();
+    highlightRow();
+    // Show player bar when a song starts
+    playerBar.style.display = '';
+    playerBar.setAttribute('aria-hidden', 'false');
+  } catch (e) {
+    console.error('Error loading blob for playback', e);
+    alert('Failed to load audio for playback.');
+  }
+}
+
+function playNext() {
+  if (!Array.isArray(album.songs) || album.songs.length === 0) return;
+  let next = currentIndex + 1;
+  if (next >= album.songs.length) {
+    stopPlayer(); // End of queue, stop playback
+    return;
+  }
+  playSongAtIndex(next);
+}
+function playPrev() {
+  if (!Array.isArray(album.songs) || album.songs.length === 0) return;
+  let prev = currentIndex - 1;
+  if (prev < 0) prev = album.songs.length - 1;
+  playSongAtIndex(prev);
+}
+function stopPlayer() {
+  player.pause();
+  player.src = '';
+  if (currentObjectUrl) { try { URL.revokeObjectURL(currentObjectUrl); } catch(e){} currentObjectUrl = null; }
+  currentIndex = -1;
+  playerSongTitle.textContent = 'Not playing';
+  playerCover.src = defaultCover;
+  playerTime.textContent = '0:00';
+  playerDuration.textContent = '0:00';
+  progressFill.style.width = '0%';
+  updatePlayButton();
+  removeHighlights();
+  // Hide player bar when stopped
+  playerBar.style.display = 'none';
+  playerBar.setAttribute('aria-hidden', 'true');
+}
+function updatePlayerInfo(song) {
+  playerSongTitle.textContent = song && song.name ? song.name : 'Untitled';
+  playerCover.src = album.cover || defaultCover;
+  playerDuration.textContent = formatTime(Math.floor((song && song.duration) || (player.duration || 0)));
+  const artist = song && song.artist ? song.artist : '';
+  document.getElementById('playerSongArtist').textContent = artist;
+}
+function highlightRow() {
+  Array.from(songList.querySelectorAll('tr')).forEach((tr, i) => {
+    tr.style.background = (i === currentIndex) ? 'rgba(255,68,68,0.08)' : '';
+  });
+}
+function removeHighlights() {
+  Array.from(songList.querySelectorAll('tr')).forEach(tr => tr.style.background = '');
+}
+
+/* ============================
+   Cover modal logic (kept)
+   ============================ */
+function loadCoverFile(file, onDone) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    ensureAlbumObject();
+    album.cover = e.target.result;
+    setAlbum(album);
+    updateUI();
+    if (typeof onDone === 'function') onDone();
+  };
+  reader.readAsDataURL(file);
+}
+coverImg.addEventListener('click', () => {
+  coverFileInput.value = '';
+  coverUrlInput.value = '';
+  coverError.style.display = 'none';
+  modalCover.style.display = 'flex';
+  coverUrlInput.focus();
+});
+coverDropArea.addEventListener('click', () => coverFileInput.click());
+coverFileInput.addEventListener('change', () => {
+  if (coverFileInput.files[0]) loadCoverFile(coverFileInput.files[0], () => modalCover.style.display = 'none');
+});
+coverDropArea.addEventListener('dragover', (e) => { e.preventDefault(); coverDropArea.classList.add('dragover'); });
+coverDropArea.addEventListener('dragleave', () => coverDropArea.classList.remove('dragover'));
+coverDropArea.addEventListener('drop', (e) => {
+  e.preventDefault(); coverDropArea.classList.remove('dragover');
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadCoverFile(file, () => modalCover.style.display = 'none');
+  else { coverError.textContent = 'That file is not an image.'; coverError.style.display = 'block'; }
+});
+saveCoverBtn.addEventListener('click', () => {
+  coverError.style.display = 'none';
+  const url = coverUrlInput.value.trim();
+  if (url !== '') {
+    const lower = url.toLowerCase();
+    const looksLikeImage = lower.startsWith('data:') || /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/.test(lower);
+    if (!looksLikeImage) { coverError.textContent = 'URL does not look like an image.'; coverError.style.display = 'block'; return; }
+    ensureAlbumObject();
+    album.cover = url; setAlbum(album); updateUI(); modalCover.style.display = 'none';
+  } else {
+    coverError.textContent = 'Please upload an image file or enter a URL.'; coverError.style.display = 'block';
+  }
+});
+cancelCoverBtn.addEventListener('click', () => { coverError.style.display = 'none'; modalCover.style.display = 'none'; });
+modalCover.addEventListener('click', (e) => { if (e.target === modalCover) { modalCover.style.display = 'none'; coverError.style.display = 'none'; } });
+
+/* ============================
+   Album name modal logic (kept)
+   ============================ */
+albumNameDisplay.addEventListener('click', () => {
+  ensureAlbumObject();
+  albumNameInput.value = album.name || '';
+  modalName.style.display = 'flex';
+  albumNameInput.focus();
+});
+saveNameBtn.addEventListener('click', () => {
+  const val = albumNameInput.value.trim();
+  if (val) { ensureAlbumObject(); album.name = val; setAlbum(album); updateUI(); }
+  modalName.style.display = 'none';
+});
+cancelNameBtn.addEventListener('click', () => { modalName.style.display = 'none'; });
+modalName.addEventListener('click', (e) => { if (e.target === modalName) modalName.style.display = 'none'; });
+
+/* ============================
+   Delete album logic (kept)
+   ============================ */
+deleteBtn.addEventListener('click', () => modalDeleteAlbum.style.display = 'flex');
+deleteAlbumCancel.addEventListener('click', () => modalDeleteAlbum.style.display = 'none');
+deleteAlbumConfirm.addEventListener('click', async () => {
+  // ensure shape
+  ensureAlbumObject();
+  // delete audio blobs from IDB
+  try {
+    for (const s of Array.isArray(album.songs) ? album.songs : []) {
+      if (s && s.id) await deleteAudioBlob(s.id);
+    }
+  } catch(e){ /* ignore */ }
+  const albums = getAlbums().filter(a => a.id !== effectiveAlbumId);
+  saveAlbums(albums);
+  modalDeleteAlbum.style.display = 'none';
+  modalSaved.style.display = 'flex';
+  const redirectAfterDelete = () => { modalSaved.style.display = 'none'; window.location.href = 'index.html'; savedOkBtn.removeEventListener('click', redirectAfterDelete); };
+  savedOkBtn.addEventListener('click', redirectAfterDelete);
+});
+modalDeleteAlbum.addEventListener('click', (e) => { if (e.target === modalDeleteAlbum) modalDeleteAlbum.style.display = 'none'; });
+
+/* Save changes modal */
+saveBtn.addEventListener('click', () => { ensureAlbumObject(); setAlbum(album); modalSaved.style.display = 'flex'; });
+savedOkBtn.addEventListener('click', () => { modalSaved.style.display = 'none'; });
+
+/* ============================
+   Init
+   ============================ */
+updateUI();
+updatePlayButton();
+
+// Volume slider logic
+// Volume slider tooltip logic
+const volumeSlider = document.getElementById('volumeSlider');
+const volumeIcon = document.getElementById('volumeIcon');
+const volumeTooltip = document.getElementById('volumeTooltip');
+if (volumeSlider) {
+  function updateTooltip() {
+    const percent = parseInt(volumeSlider.value, 10);
+    volumeTooltip.textContent = percent + '%';
+    // Position tooltip above thumb
+    const min = parseInt(volumeSlider.min, 10);
+    const max = parseInt(volumeSlider.max, 10);
+    const val = percent;
+    const percentPos = (val - min) / (max - min);
+    const thumbWidth = 16; // approximate
+    const sliderWidth = volumeSlider.offsetWidth;
+    const tooltipWidth = volumeTooltip.offsetWidth;
+    const left = percentPos * (sliderWidth - thumbWidth) + thumbWidth/2 - tooltipWidth/2;
+    volumeTooltip.style.left = left + 'px';
+  }
+
+  volumeSlider.addEventListener('input', function() {
+    const v = Math.max(0, Math.min(1, volumeSlider.value / 100));
+    player.volume = v;
+    updateVolumeIcon(v);
+    updateTooltip();
+    volumeTooltip.style.opacity = '1';
+  });
+  volumeSlider.addEventListener('mousedown', function() {
+    updateTooltip();
+    volumeTooltip.style.opacity = '1';
+  });
+  volumeSlider.addEventListener('touchstart', function() {
+    updateTooltip();
+    volumeTooltip.style.opacity = '1';
+  });
+  volumeSlider.addEventListener('mouseup', function() {
+    volumeTooltip.style.opacity = '0';
+  });
+  volumeSlider.addEventListener('touchend', function() {
+    volumeTooltip.style.opacity = '0';
+  });
+  volumeSlider.addEventListener('mouseleave', function() {
+    volumeTooltip.style.opacity = '0';
+  });
+  // Set initial volume
+  player.volume = volumeSlider.value / 100;
+  updateVolumeIcon(player.volume);
+  updateTooltip();
+}
+
+function updateVolumeIcon(v) {
+  if (!volumeIcon) return;
+  if (v === 0) volumeIcon.textContent = '🔇';
+  else if (v < 0.4) volumeIcon.textContent = '🔈';
+  else if (v < 0.8) volumeIcon.textContent = '🔉';
+  else volumeIcon.textContent = '🔊';
+}
+</script>
+</body>
+</html>
